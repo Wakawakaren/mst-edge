@@ -23,6 +23,28 @@ public class Main {
         System.out.println("--- 1. Построение начального MST (Алгоритм Крускала) ---");
         List<Edge> initialMST = buildMST(graph);
         printMST("Начальное MST", initialMST);
+
+        System.out.println("\n--- 2. Удаление ребра из MST ---");
+        Edge edgeToRemove = null;
+        for (Edge e : initialMST) {
+            if ((e.u == 2 && e.v == 4) || (e.u == 4 && e.v == 2)) {
+                edgeToRemove = e;
+                break;
+            }
+        }
+
+        if (edgeToRemove == null) {
+            System.out.println("Не удалось найти ребро для удаления.");
+            return;
+        }
+
+        System.out.println("Удаления реюра: " + edgeToRemove);
+
+        System.out.println("\n--- 3. Поиск и восстановление MST ---");
+        List<Edge> newMST = findAndReconnect(graph, initialMST, edgeToRemove);
+
+        System.out.println("\n--- 4. Результат ---");
+        printMST("Новое (восстановленное) MST", newMST);
     }
 
     public static List<Edge> buildMST(Graph graph) {
@@ -42,6 +64,74 @@ public class Main {
             }
         }
         return mstEdges;
+    }
+
+    public static List<Edge> findAndReconnect(Graph graph, List<Edge> initialMST, Edge edgeToRemove) {
+        List<Edge> brokenMST = new ArrayList<>(initialMST);
+        brokenMST.remove(edgeToRemove);
+
+        Set<Integer> component1 = findComponent(edgeToRemove.u, brokenMST, graph.V);
+        Set<Integer> component2 = new HashSet<>();
+        for (int i = 0; i < graph.V; i++) {
+            if (!component1.contains(i)) {
+                component2.add(i);
+            }
+        }
+
+        System.out.println("MST два компонента:");
+        System.out.println("  Компонент 1 (содержит " + edgeToRemove.u + "): " + component1);
+        System.out.println("  Компонент 2 (содержит " + edgeToRemove.v + "): " + component2);
+
+        Edge replacementEdge = null;
+        int minWeight = Integer.MAX_VALUE;
+
+        for (Edge candidateEdge : graph.allEdges) {
+            boolean isCrossEdge = (component1.contains(candidateEdge.u) && component2.contains(candidateEdge.v)) ||
+                    (component1.contains(candidateEdge.v) && component2.contains(candidateEdge.u));
+
+            if (isCrossEdge && candidateEdge.weight < minWeight) {
+                minWeight = candidateEdge.weight;
+                replacementEdge = candidateEdge;
+            }
+        }
+
+        if (replacementEdge != null) {
+            System.out.println("Найдено заменяющее ребро: " + replacementEdge);
+            brokenMST.add(replacementEdge);
+            Collections.sort(brokenMST);
+            return brokenMST;
+        } else {
+            System.out.println("Не удалось найти заменяющее ребро.");
+            return initialMST;
+        }
+    }
+
+    public static Set<Integer> findComponent(int startNode, List<Edge> mstEdges, int numVertices) {
+        Set<Integer> component = new HashSet<>();
+        Queue<Integer> queue = new LinkedList<>();
+
+        Map<Integer, List<Integer>> adj = new HashMap<>();
+        for (int i = 0; i < numVertices; i++) {
+            adj.put(i, new ArrayList<>());
+        }
+        for (Edge e : mstEdges) {
+            adj.get(e.u).add(e.v);
+            adj.get(e.v).add(e.u);
+        }
+
+        queue.add(startNode);
+        component.add(startNode);
+
+        while (!queue.isEmpty()) {
+            int u = queue.poll();
+            for (int v : adj.get(u)) {
+                if (!component.contains(v)) {
+                    component.add(v);
+                    queue.add(v);
+                }
+            }
+        }
+        return component;
     }
 
     public static void printMST(String title, List<Edge> mst) {
