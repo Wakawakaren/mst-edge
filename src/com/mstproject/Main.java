@@ -20,31 +20,36 @@ public class Main {
         graph.addEdge(0, 5, 15);
         graph.addEdge(1, 4, 4);
 
-        System.out.println("--- 1. Построение начального MST (Алгоритм Крускала) ---");
+        System.out.println("--- 1. Initial MST Construction ---");
         List<Edge> initialMST = buildMST(graph);
-        printMST("Начальное MST", initialMST);
+        printMST("Initial MST", initialMST);
 
-        System.out.println("\n--- 2. Удаление ребра из MST ---");
+        System.out.println("\n--- 2. Removing an Edge ---");
         Edge edgeToRemove = null;
+
         for (Edge e : initialMST) {
-            if ((e.u == 2 && e.v == 4) || (e.u == 4 && e.v == 2)) {
+            if ((e.u == 1 && e.v == 4) || (e.u == 4 && e.v == 1)) {
                 edgeToRemove = e;
                 break;
             }
         }
 
+        if (edgeToRemove == null && !initialMST.isEmpty()) {
+            edgeToRemove = initialMST.get(0);
+        }
+
         if (edgeToRemove == null) {
-            System.out.println("Не удалось найти ребро для удаления.");
+            System.out.println("Error: MST is empty.");
             return;
         }
 
-        System.out.println("Удаления реюра: " + edgeToRemove);
+        System.out.println("Removing edge: " + edgeToRemove);
 
-        System.out.println("\n--- 3. Поиск и восстановление MST ---");
+        System.out.println("\n--- 3. Reconnecting Components ---");
         List<Edge> newMST = findAndReconnect(graph, initialMST, edgeToRemove);
 
-        System.out.println("\n--- 4. Результат ---");
-        printMST("Новое (восстановленное) MST", newMST);
+        System.out.println("\n--- 4. Final Result ---");
+        printMST("Recovered MST", newMST);
     }
 
     public static List<Edge> buildMST(Graph graph) {
@@ -78,9 +83,8 @@ public class Main {
             }
         }
 
-        System.out.println("MST два компонента:");
-        System.out.println("  Компонент 1 (содержит " + edgeToRemove.u + "): " + component1);
-        System.out.println("  Компонент 2 (содержит " + edgeToRemove.v + "): " + component2);
+        System.out.println("Component 1: " + component1);
+        System.out.println("Component 2: " + component2);
 
         Edge replacementEdge = null;
         int minWeight = Integer.MAX_VALUE;
@@ -90,18 +94,20 @@ public class Main {
                     (component1.contains(candidateEdge.v) && component2.contains(candidateEdge.u));
 
             if (isCrossEdge && candidateEdge.weight < minWeight) {
-                minWeight = candidateEdge.weight;
-                replacementEdge = candidateEdge;
+                if (!candidateEdge.equals(edgeToRemove)) {
+                    minWeight = candidateEdge.weight;
+                    replacementEdge = candidateEdge;
+                }
             }
         }
 
         if (replacementEdge != null) {
-            System.out.println("Найдено заменяющее ребро: " + replacementEdge);
+            System.out.println("Replacement edge found: " + replacementEdge);
             brokenMST.add(replacementEdge);
             Collections.sort(brokenMST);
             return brokenMST;
         } else {
-            System.out.println("Не удалось найти заменяющее ребро.");
+            System.out.println("Error: Could not find replacement edge.");
             return initialMST;
         }
     }
@@ -141,6 +147,6 @@ public class Main {
             System.out.println("  " + e);
             totalCost += e.weight;
         }
-        System.out.println("Общая стоимость: " + totalCost);
+        System.out.println("Total Cost: " + totalCost);
     }
 }
